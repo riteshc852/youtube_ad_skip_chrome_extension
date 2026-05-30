@@ -3,6 +3,8 @@
 (() => {
   let enabled = false;
   let intervalId = null;
+  let observer = null;
+  let videoPlayHandler = null;
 
   function log(...args) {
     // small wrapper so users can remove logging easily
@@ -65,6 +67,24 @@
     if (intervalId) return;
     intervalId = setInterval(checkAndSkip, 800);
     log('Started polling for skip buttons');
+    // React faster: observe DOM changes and trigger immediate checks
+    try {
+      if (!observer && document.body) {
+        observer = new MutationObserver(() => checkAndSkip());
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    } catch (e) {
+      // ignore if MutationObserver not available
+    }
+    // Also trigger on video play/navigation events
+    try {
+      videoPlayHandler = () => checkAndSkip();
+      const v = document.querySelector('video');
+      if (v) v.addEventListener('play', videoPlayHandler, { passive: true });
+      document.addEventListener('yt-navigate-finish', checkAndSkip);
+    } catch (e) {
+      // ignore
+    }
   }
 
   function stopPolling() {
@@ -72,6 +92,18 @@
     clearInterval(intervalId);
     intervalId = null;
     log('Stopped polling');
+    try {
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+    } catch (e) {}
+    try {
+      const v = document.querySelector('video');
+      if (v && videoPlayHandler) v.removeEventListener('play', videoPlayHandler);
+      document.removeEventListener('yt-navigate-finish', checkAndSkip);
+      videoPlayHandler = null;
+    } catch (e) {}
   }
 
   // Initialize from storage
