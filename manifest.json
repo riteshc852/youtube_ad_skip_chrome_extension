@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Youtube_ad_skip",
+  "version": "1.0",
+  "description": "A simple extension that skips the ad without leaving your work while binging videos listening music podcast or anything else",
+  "action": {
+    "default_popup": "index.html"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.youtube.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
